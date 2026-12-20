@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conversor de YouTube</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #fff7ed; background: #171311; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 0, #3a2218, transparent 64%); }
+    main { width: min(100%, 550px); padding: clamp(22px, 6vw, 44px); border: 1px solid #4f3b31; border-radius: 24px; background: #211a17; box-shadow: 0 24px 80px #0005; }
+    h1 { margin: 0; font-size: clamp(28px, 6vw, 42px); line-height: 1.1; letter-spacing: -.05em; }
+    p { color: #cfbeb2; line-height: 1.5; }
+    form { margin-top: 32px; }
+    label, legend { font-weight: 650; }
+    #url { display: block; width: 100%; margin: 8px 0 22px; padding: 14px; color: inherit; background: #171311; border: 1px solid #675045; border-radius: 10px; }
+    input, button { font: inherit; }
+    fieldset { padding: 0; margin: 0 0 22px; border: 0; }
+    legend { margin-bottom: 8px; padding: 0; }
+    .formats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .formats label { display: flex; gap: 8px; align-items: center; padding: 12px; border: 1px solid #675045; border-radius: 10px; cursor: pointer; }
+    .formats label:has(input:checked) { border-color: #ff9968; background: #352017; }
+    .formats input { accent-color: #ff9968; margin: 0; }
+    small { display: block; color: #cfbeb2; font-weight: 450; }
+    button { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: #ff9968; color: #24130a; font-weight: 750; cursor: pointer; }
+    button:hover:not(:disabled) { background: #ffae86; }
+    button:disabled { opacity: .65; cursor: wait; }
+    :focus-visible { outline: 2px solid #ffb999; outline-offset: 3px; }
+    #status:empty { display: none; }
+    #status { margin: 14px 0 0; }
+    #status[data-error="true"] { color: #ffae99; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Conversor de YouTube</h1>
+    <p>Baixe um vídeo em MP4 ou extraia só o áudio em MP3.</p>
+    <form>
+      <label for="url">Link do YouTube</label>
+      <input type="url" id="url" name="url" required placeholder="https://www.youtube.com/watch?v=…" maxlength="2048" autocomplete="off" spellcheck="false">
+      <fieldset>
+        <legend>Formato</legend>
+        <div class="formats">
+          <label><input type="radio" name="format" value="mp4" checked><span>MP4<small>Vídeo e áudio</small></span></label>
+          <label><input type="radio" name="format" value="mp3"><span>MP3<small>Só áudio</small></span></label>
+        </div>
+      </fieldset>
+      <button type="submit">Converter e baixar</button>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+  <script>
+    const form = document.querySelector("form");
+    const button = form.querySelector("button");
+    const status = document.querySelector("#status");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      button.disabled = true;
+      status.dataset.error = "false";
+      status.textContent = "Convertendo o vídeo. Isso pode levar alguns minutos.";
+      try {
+        const response = await fetch("/convert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        if (!response.ok) {
+          const details = await response.json().catch(() => ({}));
+          throw new Error(details.error || "O servidor não conseguiu concluir a conversão.");
+        }
+        const media = URL.createObjectURL(await response.blob());
+        const download = document.createElement("a");
+        download.href = media;
+        download.download = response.headers.get("Content-Disposition")?.split('"')[1] || "youtube." + data.format;
+        document.body.append(download);
+        download.click();
+        download.remove();
+        setTimeout(() => URL.revokeObjectURL(media), 30_000);
+        status.textContent = "Download iniciado.";
+      } catch (error) {
+        status.dataset.error = "true";
+        status.textContent = error instanceof TypeError
+          ? "Conexão com o servidor interrompida. Tente novamente."
+          : error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

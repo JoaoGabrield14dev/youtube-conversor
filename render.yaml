@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: youtube-conversor
+    runtime: docker
+    plan: free
+    healthCheckPath: /
