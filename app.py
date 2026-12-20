@@ -61,6 +61,12 @@ class Site(BaseHTTPRequestHandler):
         self.send_headers(200, "text/html; charset=utf-8", len(body))
         self.wfile.write(body)
 
+    def do_HEAD(self):
+        if self.path != "/":
+            self.send_error(404)
+            return
+        self.send_headers(200, "text/html; charset=utf-8", PAGE.stat().st_size)
+
     def do_POST(self):
         if self.path != "/convert":
             self.send_error(404)
@@ -117,8 +123,11 @@ class Site(BaseHTTPRequestHandler):
             if job.returncode or not output.is_file():
                 details = job.stderr.decode("utf-8", errors="replace")
                 self.log_error("%s", details.strip())
-                if "confirm you're not a bot" in details.lower() or "captcha" in details.lower():
-                    message = "O YouTube bloqueou esta tentativa com uma verificação de acesso."
+                normalized_details = details.lower().replace("’", "'")
+                if "confirm you're not a bot" in normalized_details or "captcha" in normalized_details or "http error 429" in normalized_details:
+                    message = "O YouTube bloqueou o acesso do servidor. Tente novamente mais tarde."
+                    if PUBLIC_HOST:
+                        message += " Você também pode usar a versão local disponível no GitHub."
                 else:
                     message = "Não foi possível converter este vídeo. Verifique se ele está disponível e tente novamente."
                 self.message(502, message)

@@ -2,6 +2,8 @@
 
 Site local para baixar um vídeo do YouTube em MP4 ou extrair o áudio em MP3.
 
+**[Abrir o site público](https://youtube-conversor-f9z4.onrender.com/)** (hospedado no Render). O YouTube pode bloquear solicitações do endereço IP do servidor. Se isso acontecer, a versão local continua disponível.
+
 No Windows, depois de instalar as dependências, dê dois cliques em `Abrir conversor.cmd` para iniciar o servidor e abrir o site. Se o navegador exibir um erro de conexão após desligar o computador, execute esse arquivo novamente.
 
 Instale Python, Node.js e FFmpeg. Os comandos `node`, `ffmpeg` e `ffprobe` precisam estar no PATH. Na pasta deste projeto, execute:
